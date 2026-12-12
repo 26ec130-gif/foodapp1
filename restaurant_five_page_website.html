@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpicePOS | Restaurant Manager</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--ink:#18212f;--muted:#697586;--brand:#e85d35;--brand2:#ff8a50;--line:#e8ebf0;--green:#16845b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#18212f;color:white;padding:17px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-size:21px;font-weight:850;letter-spacing:.2px}.logo span{color:#ff936b}
+header small{color:#cbd2dc}.wrap{max-width:1100px;margin:26px auto;padding:0 18px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+nav button{border:1px solid var(--line);background:white;color:#475467;padding:11px 15px;border-radius:12px;cursor:pointer;font-weight:650}
+nav button.active{background:var(--brand);color:white;border-color:var(--brand)}
+.page{display:none}.page.active{display:block}
+h1{font-size:27px;margin:0 0 6px}h2{font-size:19px;margin:0 0 14px}p.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:20px;margin-bottom:17px;box-shadow:0 5px 18px #18212f08}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label{display:block;font-size:13px;font-weight:700;color:#475467;margin:0 0 6px}
+input,select{width:100%;padding:11px 12px;border:1px solid #d9dee7;border-radius:10px;font:inherit;background:white;margin-bottom:12px}
+button.primary,.primary{background:var(--brand);color:white;border:0;border-radius:10px;padding:11px 16px;font-weight:750;cursor:pointer}
+button.secondary{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 13px;cursor:pointer;font-weight:650;color:var(--ink)}
+button.danger{background:#fff0ed;color:#b9381c;border:0;border-radius:9px;padding:8px 10px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.item{border:1px solid var(--line);border-radius:13px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.item strong{display:block}.muted{color:var(--muted);font-size:13px}.price{font-weight:800;color:var(--brand)}
+.qty{display:flex;align-items:center;gap:9px}.qty button{width:29px;height:29px;border-radius:50%;border:1px solid var(--line);background:white;cursor:pointer;font-weight:800}
+.cartbar{position:sticky;bottom:12px;background:#18212f;color:white;border-radius:15px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 25px #18212f33}
+.cartbar button{background:#ff8a50;color:#1d2734;border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}
+.stat{font-size:27px;font-weight:850;margin-top:7px}.statlabel{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px}
+.center{text-align:center}.qr{width:230px;height:230px;object-fit:contain;border:10px solid white;border-radius:12px;box-shadow:0 2px 12px #0001}
+canvas{width:100%;height:230px;display:block}.hint{background:#fff8e9;color:#80551b;padding:12px;border-radius:10px;font-size:13px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+@media(max-width:600px){h1{font-size:23px}.card{padding:15px}nav button{flex:1;font-size:12px;padding:10px 6px}.item{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="logo">Spice<span>POS</span></div><small>Restaurant order & revenue manager</small></header>
+<div class="wrap">
+<nav>
+<button class="active" data-page="stock">1 · Morning stock</button>
+<button data-page="menu">2 · Customer menu</button>
+<button data-page="cart">3 · Review order</button>
+<button data-page="payment">4 · QR payment</button>
+<button data-page="reports">5 · Revenue</button>
+</nav>
+
+<section id="stock" class="page active">
+<h1>Morning stock entry</h1><p class="sub">Restaurant owner: add today's available dishes and quantities before opening.</p>
+<div class="card">
+<h2>Add / update food item</h2>
+<div class="grid">
+<div><label>Food item name</label><input id="foodName" placeholder="e.g. Idly"></div>
+<div><label>Price (₹)</label><input id="foodPrice" type="number" min="0" step="0.5" placeholder="e.g. 10"></div>
+<div><label>Available quantity</label><input id="foodQty" type="number" min="0" step="1" placeholder="e.g. 100"></div>
+</div><button class="primary" onclick="saveFood()">Save item</button>
+</div>
+<div class="card"><div class="row"><h2>Today's availability</h2><button class="secondary" onclick="resetStock()">Reset quantities</button></div>
+<div id="stockList"></div></div>
+</section>
+
+<section id="menu" class="page">
+<h1>Customer menu</h1><p class="sub">Choose the dishes and quantities you want. Only available items are shown.</p>
+<div class="grid" id="menuList"></div>
+<div class="cartbar"><div><strong id="cartCount">0 items</strong><div class="muted" style="color:#d0d6df" id="cartTotal">₹0.00</div></div><button onclick="go('cart')">View cart →</button></div>
+</section>
+
+<section id="cart" class="page">
+<h1>Review your order</h1><p class="sub">Check quantities and total before continuing to payment.</p>
+<div class="card"><div id="cartItems"></div><div class="row" style="padding-top:15px"><strong>Total amount</strong><strong class="price" id="reviewTotal">₹0.00</strong></div></div>
+<div class="row"><button class="secondary" onclick="go('menu')">← Add more items</button><button class="primary" id="checkoutBtn" onclick="preparePayment()">Continue to QR payment</button></div>
+</section>
+
+<section id="payment" class="page">
+<h1>Pay your bill</h1><p class="sub">Scan this QR code with a UPI app to pay.</p>
+<div class="card center">
+<div class="stat" id="payAmount">₹0.00</div><p class="muted">Amount to pay</p>
+<img class="qr" id="qrImage" alt="UPI payment QR code">
+<p id="upiText" class="muted">Set your UPI ID in the configuration below.</p>
+<div class="hint" style="text-align:left;margin:15px auto;max-width:520px">Demo note: this page creates a UPI QR using the UPI ID you configure. The “Confirm demo payment” button does not verify a real payment. For a live restaurant, connect a payment gateway or verify UPI payment with your provider before marking an order paid.</div>
+<button class="primary" onclick="confirmDemoPayment()">Confirm demo payment</button>
+</div>
+</section>
+
+<section id="reports" class="page">
+<h1>Revenue dashboard</h1><p class="sub">Paid demo orders are recorded here on this browser.</p>
+<div class="grid">
+<div class="card"><div class="statlabel">Today's revenue</div><div class="stat" id="todayRevenue">₹0</div></div>
+<div class="card"><div class="statlabel">This month's revenue</div><div class="stat" id="monthRevenue">₹0</div></div>
+<div class="card"><div class="statlabel">Orders recorded</div><div class="stat" id="orderCount">0</div></div>
+</div>
+<div class="card"><div class="row"><h2>Daily revenue (last 7 days)</h2><span class="muted">₹ INR</span></div><canvas id="revenueChart" width="900" height="260"></canvas></div>
+<div class="card"><h2>Recent orders</h2><div id="ordersTable"></div></div>
+</section>
+</div>
+<script>
+// CHANGE THIS to the restaurant's real UPI ID and display name before using QR payments.
+const UPI_ID = "yourname@upi";
+const PAYEE_NAME = "Your Restaurant";
+const today = () => new Date().toISOString().slice(0,10);
+let foods = JSON.parse(localStorage.getItem("spice_foods") || "null") || [
+ {id:1,name:"Idly",price:10,qty:100},{id:2,name:"Dosa",price:40,qty:50},{id:3,name:"Pongal",price:35,qty:30}
+];
+let cart = {};
+let orders = JSON.parse(localStorage.getItem("spice_orders") || "[]");
+let pendingTotal = 0;
+function persist(){localStorage.setItem("spice_foods",JSON.stringify(foods));localStorage.setItem("spice_orders",JSON.stringify(orders))}
+function money(n){return "₹"+Number(n||0).toFixed(2)}
+function go(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="cart")renderCart();if(id==="reports")renderReports();if(id==="stock")renderStock();if(id==="menu")renderMenu();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
+function saveFood(){
+ const name=document.getElementById("foodName").value.trim(),price=Number(document.getElementById("foodPrice").value),qty=Number(document.getElementById("foodQty").value);
+ if(!name||document.getElementById("foodPrice").value===""||document.getElementById("foodQty").value===""||price<0||qty<0||!Number.isFinite(price)||!Number.isInteger(qty)){alert("Enter a food name, valid price and whole-number quantity.");return}
+ const old=foods.find(f=>f.name.toLowerCase()===name.toLowerCase());
+ if(old){old.price=price;old.qty=qty}else foods.push({id:Date.now(),name,price,qty});
+ persist();["foodName","foodPrice","foodQty"].forEach(id=>document.getElementById(id).value="");renderStock();renderMenu();
+}
+function renderStock(){const el=document.getElementById("stockList");if(!foods.length){el.innerHTML='<div class="empty">No food items added yet.</div>';return}
+ el.innerHTML=foods.map(f=>`<div class="item" style="margin:9px 0"><div><strong>${esc(f.name)}</strong><span class="muted">${money(f.price)} · ${f.qty} available</span></div><button class="danger" onclick="deleteFood(${f.id})">Delete</button></div>`).join("")}
+function deleteFood(id){foods=foods.filter(f=>f.id!==id);delete cart[id];persist();renderStock();renderMenu()}
+function resetStock(){if(!confirm("Set all food quantities to zero?"))return;foods.forEach(f=>f.qty=0);persist();renderStock();renderMenu()}
+function renderMenu(){document.getElementById("menuList").innerHTML=foods.filter(f=>f.qty>0).map(f=>`<div class="card"><div class="row"><div><strong>${esc(f.name)}</strong><div class="muted">${f.qty} available</div></div><span class="price">${money(f.price)}</span></div><div class="row" style="margin-top:15px"><span class="muted">Quantity</span><div class="qty"><button onclick="changeQty(${f.id},-1)">−</button><strong>${cart[f.id]||0}</strong><button onclick="changeQty(${f.id},1)">+</button></div></div></div>`).join("")||'<div class="card empty">No dishes are currently available. Please check again later.</div>';updateCartBar()}
+function changeQty(id,delta){const f=foods.find(x=>x.id===id);if(!f)return;const next=(cart[id]||0)+delta;if(next<0)return;if(next>f.qty){alert("Sorry, only "+f.qty+" available.");return}if(next===0)delete cart[id];else cart[id]=next;renderMenu()}
+function cartLines(){return Object.entries(cart).map(([id,q])=>{const f=foods.find(x=>x.id===Number(id));return f?{...f,orderQty:q}:null}).filter(Boolean)}
+function total(){return cartLines().reduce((s,f)=>s+f.price*f.orderQty,0)}
+function count(){return cartLines().reduce((s,f)=>s+f.orderQty,0)}
+function updateCartBar(){document.getElementById("cartCount").textContent=count()+" items";document.getElementById("cartTotal").textContent=money(total())}
+function renderCart(){const lines=cartLines();document.getElementById("cartItems").innerHTML=lines.length?lines.map(f=>`<div class="item" style="margin:9px 0"><div><strong>${esc(f.name)}</strong><span class="muted">${money(f.price)} each</span></div><div class="row"><div class="qty"><button onclick="changeQty(${f.id},-1);renderCart()">−</button><strong>${f.orderQty}</strong><button onclick="changeQty(${f.id},1);renderCart()">+</button></div><strong>${money(f.price*f.orderQty)}</strong></div></div>`).join(""):'<div class="empty">Your cart is empty. Go to the customer menu to add items.</div>';document.getElementById("reviewTotal").textContent=money(total());document.getElementById("checkoutBtn").disabled=!lines.length}
+function preparePayment(){const lines=cartLines();if(!lines.length)return;for(const line of lines){const f=foods.find(x=>x.id===line.id);if(!f||f.qty<line.orderQty){alert(line.name+" is no longer available in that quantity. Please update your cart.");go("menu");return}}pendingTotal=total();document.getElementById("payAmount").textContent=money(pendingTotal);const upi=`upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${pendingTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent("Restaurant order")}`;document.getElementById("qrImage").src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data="+encodeURIComponent(upi);document.getElementById("upiText").textContent="UPI ID: "+UPI_ID;go("payment")}
+function confirmDemoPayment(){if(!pendingTotal){alert("No pending order.");return}const lines=cartLines();lines.forEach(line=>{const f=foods.find(x=>x.id===line.id);if(f)f.qty-=line.orderQty});orders.push({date:new Date().toISOString(),items:lines.map(f=>({name:f.name,qty:f.orderQty,price:f.price})),total:pendingTotal,status:"Demo confirmed"});cart={};pendingTotal=0;persist();alert("Demo order saved. No real payment was verified.");go("reports")}
+function renderReports(){const now=new Date(),day=today(),month=day.slice(0,7);const todaySum=orders.filter(o=>o.date.slice(0,10)===day).reduce((s,o)=>s+o.total,0);const monthSum=orders.filter(o=>o.date.slice(0,7)===month).reduce((s,o)=>s+o.total,0);document.getElementById("todayRevenue").textContent=money(todaySum);document.getElementById("monthRevenue").textContent=money(monthSum);document.getElementById("orderCount").textContent=orders.length;const rows=orders.slice().reverse().slice(0,12);document.getElementById("ordersTable").innerHTML=rows.length?`<table><thead><tr><th>Date & time</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rows.map(o=>`<tr><td>${new Date(o.date).toLocaleString()}</td><td>${o.items.map(i=>esc(i.name)+" × "+i.qty).join(", ")}</td><td>${money(o.total)}</td><td>${esc(o.status)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">No orders recorded yet.</div>';drawChart()}
+function drawChart(){const c=document.getElementById("revenueChart"),ctx=c.getContext("2d"),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);const vals=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toISOString().slice(0,10);vals.push({label:d.toLocaleDateString(undefined,{weekday:"short"}),value:orders.filter(o=>o.date.slice(0,10)===key).reduce((s,o)=>s+o.total,0)})}const max=Math.max(100,...vals.map(v=>v.value));ctx.strokeStyle="#e7eaf0";ctx.fillStyle="#697586";ctx.font="14px Arial";for(let j=0;j<5;j++){const y=20+j*(h-55)/4;ctx.beginPath();ctx.moveTo(45,y);ctx.lineTo(w-10,y);ctx.stroke();ctx.fillText(Math.round(max*(4-j)/4),5,y+5)}const gap=(w-80)/7;vals.forEach((v,i)=>{const bh=(v.value/max)*(h-65),x=55+i*gap;ctx.fillStyle="#e85d35";ctx.fillRect(x,h-35-bh,gap*.52,bh);ctx.fillStyle="#697586";ctx.fillText(v.label,x-3,h-10)})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+renderStock();renderMenu();renderReports();
+</script>
+</body></html>
